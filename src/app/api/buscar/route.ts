@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { normalizeSearch } from "@/lib/search";
+import { normalizeSearch, MAX_QUERY } from "@/lib/search";
 
 export interface BuscarResultado {
   id: number;
@@ -73,7 +73,7 @@ const buscarCached = unstable_cache(
 );
 
 export async function GET(req: NextRequest) {
-  const raw = req.nextUrl.searchParams.get("q")?.trim() ?? "";
+  const raw = (req.nextUrl.searchParams.get("q")?.trim() ?? "").slice(0, MAX_QUERY);
   const q   = normalizeSearch(raw);
 
   if (q.length < 3) {

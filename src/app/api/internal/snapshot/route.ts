@@ -1,4 +1,5 @@
 import { db } from "@/lib/db"
+import { secretosIguales } from "@/lib/tokens"
 import { NextRequest, NextResponse } from "next/server"
 
 export const dynamic = "force-dynamic"
@@ -398,7 +399,8 @@ export async function POST(req: NextRequest) {
   }
 
   const auth = req.headers.get("authorization") ?? ""
-  if (auth !== `Bearer ${secret}`) {
+  // Comparación en tiempo constante: !== cortaría en el primer carácter distinto.
+  if (!secretosIguales(auth, `Bearer ${secret}`)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 

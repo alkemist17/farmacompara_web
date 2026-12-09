@@ -7,7 +7,7 @@ import { formatCOP } from "@/lib/format";
 import { normalizeSearch, unslugifySearch } from "@/lib/search";
 import CompararSidebar from "@/components/CompararSidebar";
 import FilterToolbar from "@/components/FilterToolbar";
-import { PRECIOS_JOIN, DESCUENTOS_JOIN, TRENDS_JOIN, getOrderClause } from "@/lib/query-helpers";
+import { PRECIOS_JOIN, DESCUENTOS_JOIN, TRENDS_JOIN, getOrderClause, parsePage } from "@/lib/query-helpers";
 
 const SITE = "https://mediofertas.co";
 
@@ -320,7 +320,7 @@ export default async function MedicamentoPage({ params, searchParams }: Props) {
   const query    = unslugifySearch(slug);
   const basePath = `/medicamento/${slug}`;
 
-  const page  = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
+  const page  = parsePage(sp.page);
   const limit = [12, 24, 48].includes(asNum(sp.limit, 24)) ? asNum(sp.limit, 24) : 24;
   const orden = sp.orden ?? "precio_asc";
 

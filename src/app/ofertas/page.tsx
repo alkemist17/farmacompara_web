@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { parsePage } from "@/lib/query-helpers";
 import Link from "next/link";
 import { Package, TrendingDown } from "lucide-react";
 import type { Metadata } from "next";
@@ -311,7 +312,7 @@ export default async function OfertasPage({ searchParams }: Props) {
   const condicion = asArray(sp.condicion);
   const precioMin = sp.precioMin ? asNum(sp.precioMin, 0) : null;
   const precioMax = sp.precioMax ? asNum(sp.precioMax, 0) : null;
-  const page      = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
+  const page      = parsePage(sp.page);
   const limit     = [12, 24, 48].includes(asNum(sp.limit, 24)) ? asNum(sp.limit, 24) : 24;
   const orden     = sp.orden ?? "descuento";
 

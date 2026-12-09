@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { sendPasswordResetEmail } from "@/lib/email";
 import { isRateLimited, getIp } from "@/lib/rate-limit";
+import { generarToken } from "@/lib/tokens";
+import { leerJson, emailValido } from "@/lib/api-input";
 
 export async function POST(req: Request) {
   if (isRateLimited(`forgot:${getIp(req)}`, { max: 3, windowMs: 15 * 60 * 1000 })) {
@@ -10,20 +11,27 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { email } = await req.json();
-    if (!email || typeof email !== "string") {
+    const body = await leerJson(req);
+    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+    if (!emailValido(email)) {
       return NextResponse.json({ error: "Email requerido" }, { status: 400 });
     }
 
-    const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+    // Límite por correo (además de por IP): sin respuesta distinta, para no revelar nada.
+    if (isRateLimited(`forgot-email:${email}`, { max: 3, windowMs: 60 * 60 * 1000 })) {
+      return NextResponse.json({ ok: true });
+    }
+
+    const user = await prisma.user.findUnique({ where: { email } });
 
     if (user) {
       await prisma.passwordResetToken.deleteMany({ where: { email: user.email } });
 
-      const token   = crypto.randomBytes(32).toString("hex");
+      const { token, hash } = generarToken();
       const expires = new Date(Date.now() + 60 * 60 * 1000); // 1 hora
 
-      await prisma.passwordResetToken.create({ data: { email: user.email, token, expires } });
+      // En la base solo se guarda el hash; el token en claro solo viaja en el correo.
+      await prisma.passwordResetToken.create({ data: { email: user.email, token: hash, expires } });
       await sendPasswordResetEmail(user.email, token);
     }
 

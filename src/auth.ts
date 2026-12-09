@@ -25,9 +25,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const ip = getIp(request);
         if (isRateLimited(`login:${ip}`, { max: 20, windowMs: 15 * 60 * 1000 })) return null;
 
-        const email    = (credentials?.email as string | undefined)?.toLowerCase();
-        const password = credentials?.password as string | undefined;
-        if (!email || !password) return null;
+        const email    = typeof credentials?.email === "string" ? credentials.email.trim().toLowerCase() : "";
+        const password = typeof credentials?.password === "string" ? credentials.password : "";
+        if (!email || !password || email.length > 254 || password.length > 1024) return null;
+
+        // Límite por cuenta además de por IP: frena ataques repartidos entre muchas IPs.
+        // Holgado para que un atacante no pueda bloquear el acceso del dueño con facilidad.
+        if (isRateLimited(`login-email:${email}`, { max: 30, windowMs: 15 * 60 * 1000 })) return null;
 
         const user = await prisma.user.findUnique({ where: { email } });
         if (!user?.password) return null;
@@ -82,8 +86,31 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
       return true;
     },
-    jwt({ token, user }) {
-      if (user) token.id = user.id;
+    // Invalida las sesiones emitidas antes del último cambio de contraseña.
+    // El token guarda la marca passwordChangedAt del momento del login (pwd, en ms;
+    // 0 si nunca cambió). En cada lectura de la sesión se compara con la de la base:
+    // si no coincide, o el usuario ya no existe, devolver null borra la cookie.
+    async jwt({ token, user }) {
+      if (user?.id) {
+        const u = await prisma.user.findUnique({
+          where:  { id: user.id },
+          select: { passwordChangedAt: true },
+        });
+        token.id  = user.id;
+        token.pwd = u?.passwordChangedAt?.getTime() ?? 0;
+        return token;
+      }
+
+      if (typeof token.id === "string") {
+        const u = await prisma.user.findUnique({
+          where:  { id: token.id },
+          select: { passwordChangedAt: true },
+        });
+        if (!u) return null;
+        const actual = u.passwordChangedAt?.getTime() ?? 0;
+        // Tokens anteriores a este cambio no traen pwd: valen mientras no haya cambio posterior.
+        if (actual !== ((token.pwd as number | undefined) ?? 0)) return null;
+      }
       return token;
     },
     session({ session, token }) {

@@ -99,3 +99,32 @@ export async function sendVerificationEmail(email: string, token: string) {
     html: layout("Verifica tu correo electrónico", body),
   });
 }
+
+// Se envía cuando alguien intenta registrarse con un correo que ya tiene cuenta.
+// El formulario responde igual que en un registro nuevo (para no revelar qué
+// correos están registrados) y el aviso llega solo al dueño real del correo.
+export async function sendAccountExistsEmail(email: string) {
+  const loginUrl = `${BASE}/login`;
+  const resetUrl = `${BASE}/recuperar-contrasena`;
+  const body = `
+    <p style="margin:0 0 20px;color:#4b5563;font-size:15px;line-height:1.65">
+      Alguien intentó crear una cuenta en MediOfertas con este correo, pero ya tienes una.
+      Si fuiste tú, simplemente inicia sesión. Si olvidaste tu contraseña, puedes restablecerla.
+    </p>
+    <div style="text-align:center;margin:28px 0">
+      <a href="${loginUrl}"
+         style="display:inline-block;background:#1f9871;color:#ffffff;font-weight:600;
+                font-size:15px;padding:14px 36px;border-radius:10px;text-decoration:none">
+        Iniciar sesión
+      </a>
+    </div>
+    <p style="margin:24px 0 0;font-size:13px;color:#9ca3af;text-align:center">
+      ¿Olvidaste tu contraseña? <a href="${resetUrl}" style="color:#1f9871">Restablécela aquí</a>.
+    </p>`;
+  await transporter.sendMail({
+    from: FROM,
+    to: email,
+    subject: "Ya tienes una cuenta en MediOfertas",
+    html: layout("Ya tienes una cuenta", body),
+  });
+}

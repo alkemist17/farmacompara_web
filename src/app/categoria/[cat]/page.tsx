@@ -8,7 +8,7 @@ import { formatCOP } from "@/lib/format";
 import { CATEGORIAS } from "@/lib/categorias";
 import CategoriasSidebar from "@/components/CategoriasSidebar";
 import FilterToolbar from "@/components/FilterToolbar";
-import { PRECIOS_JOIN, DESCUENTOS_JOIN, TRENDS_JOIN, getOrderClause } from "@/lib/query-helpers";
+import { PRECIOS_JOIN, DESCUENTOS_JOIN, TRENDS_JOIN, getOrderClause, parsePage } from "@/lib/query-helpers";
 
 type SPVal = string | string[] | undefined;
 function asArray(v: SPVal): string[] {
@@ -305,7 +305,7 @@ export default async function CategoriaPage({ params, searchParams }: Props) {
   const condicion = asArray(sp.condicion);
   const precioMin = sp.precioMin ? asNum(sp.precioMin, 0) : null;
   const precioMax = sp.precioMax ? asNum(sp.precioMax, 0) : null;
-  const page      = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
+  const page      = parsePage(sp.page);
   const limit     = [12, 24, 48].includes(asNum(sp.limit, 24)) ? asNum(sp.limit, 24) : 24;
   const orden     = sp.orden ?? "precio_asc";
 

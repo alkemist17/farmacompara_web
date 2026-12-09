@@ -27,3 +27,12 @@ export function getOrderClause(orden: string): string {
       return "ORDER BY precio_min ASC NULLS LAST";
   }
 }
+
+// Tope de página: sin él, ?page=99999999 obliga a Postgres a recorrer y descartar
+// millones de filas (OFFSET enorme) en cada petición. 500 páginas × 48 sobra.
+export const MAX_PAGE = 500;
+
+export function parsePage(v: string | undefined): number {
+  const n = parseInt(v ?? "1", 10);
+  return Math.min(MAX_PAGE, Math.max(1, Number.isFinite(n) ? n : 1));
+}

@@ -13,8 +13,17 @@ export function slugifySearch(text: string): string {
 
 /** Converts "ibuprofeno-400mg" → "ibuprofeno 400mg" for display / queries */
 export function unslugifySearch(slug: string): string {
-  return decodeURIComponent(slug).replace(/-/g, " ").trim();
+  let texto = slug;
+  try {
+    texto = decodeURIComponent(slug);
+  } catch {
+    // Secuencia % mal formada: se usa tal cual en lugar de lanzar un error 500.
+  }
+  return texto.replace(/-/g, " ").trim().slice(0, MAX_QUERY);
 }
+
+/** Longitud máxima de un término de búsqueda (ningún nombre de producto se acerca). */
+export const MAX_QUERY = 100;
 
 export function normalizeSearch(text: string): string {
   return text

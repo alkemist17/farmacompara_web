@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { formatCOP } from "@/lib/format";
 import { unslugifySearch } from "@/lib/search";
-import { PRECIOS_JOIN, DESCUENTOS_JOIN, getOrderClause } from "@/lib/query-helpers";
+import { PRECIOS_JOIN, DESCUENTOS_JOIN, getOrderClause, parsePage } from "@/lib/query-helpers";
 import OrdenSelect from "./OrdenSelect";
 
 const SITE = "https://mediofertas.co";
@@ -107,7 +107,7 @@ export default async function LaboratorioPage({ params, searchParams }: Props) {
   const nombre = await getLaboratorioNombre(slug);
   if (!nombre) notFound();
 
-  const page  = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
+  const page  = parsePage(sp.page);
   const limit = [12, 24, 48].includes(parseInt(sp.limit ?? "24")) ? parseInt(sp.limit ?? "24") : 24;
   const orden = sp.orden ?? "precio_asc";
 

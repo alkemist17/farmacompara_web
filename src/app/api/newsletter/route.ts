@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isRateLimited, getIp } from "@/lib/rate-limit";
+import { emailValido } from "@/lib/api-input";
 
 export async function POST(req: NextRequest) {
   if (isRateLimited(`newsletter:${getIp(req)}`, { max: 3, windowMs: 60 * 60 * 1000 })) {
@@ -16,11 +17,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Petición inválida." }, { status: 400 });
   }
 
-  if (
-    !email ||
-    typeof email !== "string" ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-  ) {
+  if (typeof email !== "string" || !emailValido(email.trim())) {
     return NextResponse.json({ error: "Correo inválido." }, { status: 400 });
   }
 
@@ -29,7 +26,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Servicio no configurado." }, { status: 503 });
   }
 
-  const payload: Record<string, unknown> = { email };
+  const payload: Record<string, unknown> = { email: email.trim().toLowerCase() };
   const groupId = process.env.MAILERLITE_GROUP_ID?.trim();
   if (groupId) payload.groups = [groupId];
 

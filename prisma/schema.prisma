@@ -273,6 +273,8 @@ model User {
   emailVerified                                              DateTime?
   image                                                      String?
   password                                                   String?
+  /// Última vez que cambió la contraseña. Las sesiones (JWT) emitidas antes dejan de valer.
+  passwordChangedAt                                          DateTime?
   createdAt                                                  DateTime               @default(now())
   updatedAt                                                  DateTime               @updatedAt
   accounts                                                   Account[]

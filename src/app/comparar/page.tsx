@@ -8,8 +8,8 @@ import { prisma } from "@/lib/prisma";
 import { formatCOP } from "@/lib/format";
 import CompararSidebar from "@/components/CompararSidebar";
 import FilterToolbar from "@/components/FilterToolbar";
-import { PRECIOS_JOIN, DESCUENTOS_JOIN, TRENDS_JOIN, getOrderClause } from "@/lib/query-helpers";
-import { normalizeSearch, slugifySearch } from "@/lib/search";
+import { PRECIOS_JOIN, DESCUENTOS_JOIN, TRENDS_JOIN, getOrderClause, parsePage } from "@/lib/query-helpers";
+import { MAX_QUERY, normalizeSearch, slugifySearch } from "@/lib/search";
 
 type SPVal = string | string[] | undefined;
 
@@ -316,8 +316,8 @@ export default async function CompararPage({ searchParams }: Props) {
   if (q.trim().length >= 3) {
     redirect(`/medicamento/${slugifySearch(q.trim())}`);
   }
-  const page  = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
-  const query = q.trim();
+  const page  = parsePage(sp.page);
+  const query = q.trim().slice(0, MAX_QUERY);
   const limit = [12, 24, 48].includes(asNum(sp.limit, 24)) ? asNum(sp.limit, 24) : 24;
   const orden = sp.orden ?? "precio_asc";
 
